@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>온라인 스톱워치 - 2자리 밀리초</title>
+    <style>
+        :root {
+            --primary-color: #00ff88;
+            --bg-color: #121212;
+            --text-color: #ffffff;
+            --timer-font-size: 85px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .size-control {
+            margin-bottom: 50px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 30px;
+            z-index: 20;
+        }
+
+        .size-control label {
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        input[type=range] {
+            cursor: pointer;
+            width: 150px;
+        }
+
+        .container {
+            text-align: center;
+            position: relative;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .timer-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            border: 4px solid transparent;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            display: none;
+        }
+
+        @keyframes rotate {
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        .display {
+            font-size: var(--timer-font-size);
+            font-weight: bold;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            z-index: 10;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .milliseconds {
+            font-size: 0.6em;
+            color: var(--primary-color);
+            margin-left: 5px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: white;
+            color: black;
+        }
+
+        #startBtn {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        #stopBtn {
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="size-control">
+        <label>텍스트 크기</label>
+        <input type="range" id="sizeSlider" min="40" max="300" value="85">
+    </div>
+
+    <div class="container">
+        <div class="timer-circle" id="circle"></div>
+        <div class="display">
+            <span id="time">00:00:00</span><span class="milliseconds">.00</span>
+        </div>
+        <div class="controls">
+            <button id="startBtn">START</button>
+            <button id="stopBtn" disabled>STOP</button>
+            <button id="resetBtn">RESET</button>
+        </div>
+    </div>
+
+    <script>
+        let startTime;
+        let elapsedTime = 0;
+        let timerInterval;
+
+        const timeDisplay = document.getElementById('time');
+        const msDisplay = document.querySelector('.milliseconds');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const circle = document.getElementById('circle');
+        const sizeSlider = document.getElementById('sizeSlider');
+
+        sizeSlider.addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--timer-font-size', `${e.target.value}px`);
+        });
+
+        function timeToString(time) {
+            let hh = Math.floor(time / 3600000);
+            let mm = Math.floor((time % 3600000) / 60000);
+            let ss = Math.floor((time % 60000) / 1000);
+
+            // 밀리초를 100분율(2자리)로 변환
+            let ms = Math.floor((time % 1000) / 10);
+
+            return {
+                main: `${hh.toString().padStart(2, "0")}:${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`,
+                ms: `.${ms.toString().padStart(2, "0")}`
+            };
+        }
+
+        function print(txt) {
+            timeDisplay.innerHTML = txt.main;
+            msDisplay.innerHTML = txt.ms;
+        }
+
+        function start() {
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                print(timeToString(elapsedTime));
+            }, 10);
+
+            circle.style.display = "block";
+            circle.style.animation = "rotate 2s linear infinite";
+            circle.style.animationPlayState = "running";
+
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+        }
+
+        function stop() {
+            clearInterval(timerInterval);
+            circle.style.animationPlayState = "paused";
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+
+        function reset() {
+            clearInterval(timerInterval);
+            print({ main: "00:00:00", ms: ".00" });
+            elapsedTime = 0;
+            circle.style.display = "none";
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+
+        startBtn.addEventListener("click", start);
+        stopBtn.addEventListener("click", stop);
+        resetBtn.addEventListener("click", reset);
+    </script>
+</body>
+
+</html>
